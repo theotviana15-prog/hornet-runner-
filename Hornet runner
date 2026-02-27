@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hornet Runner</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#0f0f18;
+    color:white;
+    text-align:center;
+}
+
+.screen{
+    position:absolute;
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+}
+
+button{
+    padding:15px 30px;
+    font-size:20px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    background:crimson;
+    color:white;
+    margin-top:20px;
+}
+
+canvas{
+    background:#1a1a2e;
+    display:none;
+    margin:auto;
+    border-bottom:3px solid white;
+}
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen">
+    <h1>🕷 Hornet Runner</h1>
+    <button onclick="startGame()">JOGAR</button>
+</div>
+
+<canvas id="game" width="900" height="350"></canvas>
+
+<div id="gameOverScreen" class="screen" style="display:none;">
+    <h1>GAME OVER</h1>
+    <button onclick="restartGame()">JOGAR NOVAMENTE</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let hornet = {
+    x: 80,
+    y: 240,
+    width: 50,
+    height: 70,
+    dy: 0,
+    gravity: 0.7,
+    jumpPower: -14,
+    grounded: true
+};
+
+let obstacles = [];
+let speed = 6;
+let score = 0;
+let gameOver = false;
+
+function startGame(){
+    document.getElementById("menu").style.display="none";
+    canvas.style.display="block";
+    resetGame();
+    gameLoop();
+}
+
+function restartGame(){
+    document.getElementById("gameOverScreen").style.display="none";
+    resetGame();
+    gameLoop();
+}
+
+function resetGame(){
+    hornet.y=240;
+    hornet.dy=0;
+    hornet.grounded=true;
+    obstacles=[];
+    speed=6;
+    score=0;
+    gameOver=false;
+}
+
+function jump(){
+    if(hornet.grounded){
+        hornet.dy=hornet.jumpPower;
+        hornet.grounded=false;
+    }
+}
+
+document.addEventListener("keydown",e=>{
+    if(e.code==="Space"||e.code==="ArrowUp") jump();
+});
+
+document.addEventListener("touchstart",jump);
+
+function update(){
+    hornet.dy+=hornet.gravity;
+    hornet.y+=hornet.dy;
+
+    if(hornet.y>=240){
+        hornet.y=240;
+        hornet.dy=0;
+        hornet.grounded=true;
+    }
+
+    if(Math.random()<0.02){
+        obstacles.push({
+            x:canvas.width,
+            y:260,
+            width:30,
+            height:60
+        });
+    }
+
+    obstacles.forEach(obs=>{
+        obs.x-=speed;
+
+        if(
+            hornet.x < obs.x+obs.width &&
+            hornet.x+hornet.width > obs.x &&
+            hornet.y < obs.y+obs.height &&
+            hornet.y+hornet.height > obs.y
+        ){
+            gameOver=true;
+        }
+    });
+
+    obstacles=obstacles.filter(obs=>obs.x>0);
+
+    score++;
+    if(score%400===0) speed+=0.5;
+}
+
+function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle="white";
+    ctx.fillRect(hornet.x,hornet.y,hornet.width,hornet.height);
+
+    ctx.fillStyle="purple";
+    obstacles.forEach(obs=>{
+        ctx.fillRect(obs.x,obs.y,obs.width,obs.height);
+    });
+
+    ctx.fillStyle="white";
+    ctx.fillText("Score: "+score,750,30);
+}
+
+function gameLoop(){
+    if(gameOver){
+        canvas.style.display="none";
+        document.getElementById("gameOverScreen").style.display="flex";
+        return;
+    }
+
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+</script>
+
+</body>
+</html>
